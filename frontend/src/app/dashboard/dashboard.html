@@ -1,0 +1,214 @@
+<div class="page-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ATM, inicio">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>ATM <small>DEMO</small></span>
+    </a>
+    <p>Gestión sencilla de tus cuentas</p>
+  </header>
+
+  <main class="dashboard">
+    <section class="welcome">
+      <p class="eyebrow">CAJERO PERSONAL</p>
+      <h1>Hola, ¿qué necesitas hacer?</h1>
+      <p class="intro">
+        Consulta tus saldos, realiza operaciones y revisa los últimos
+        movimientos.
+      </p>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="notice notice-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" class="notice-close" (click)="errorMessage.set(null)"
+          aria-label="Cerrar mensaje">×</button>
+      </div>
+    }
+
+    @if (successMessage()) {
+      <div class="notice notice-success" role="status">
+        <span>{{ successMessage() }}</span>
+        <button type="button" class="notice-close"
+          (click)="successMessage.set(null)"
+          aria-label="Cerrar mensaje">×</button>
+      </div>
+    }
+
+    <section class="section" aria-labelledby="accounts-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">RESUMEN</p>
+          <h2 id="accounts-heading">Tus cuentas</h2>
+        </div>
+        @if (accounts().length > 0) {
+          <span class="count-badge">{{ accounts().length }} cuentas</span>
+        }
+      </div>
+
+      @if (isLoading() && accounts().length === 0) {
+        <p class="empty-state" role="status">Cargando cuentas…</p>
+      } @else if (accounts().length === 0) {
+        <p class="empty-state">No hay cuentas disponibles.</p>
+      } @else {
+        <div class="account-grid">
+          @for (account of accounts(); track account.id) {
+            <button
+              type="button"
+              class="account-card"
+              [class.selected]="selectedAccountId() === account.id"
+              [attr.aria-pressed]="selectedAccountId() === account.id"
+              (click)="selectAccount(account.id)"
+            >
+              <span class="account-label">{{ account.name }}</span>
+              <span class="account-balance">
+                {{ formatAmount(account.balance) }}
+              </span>
+              <span class="account-hint">
+                {{ selectedAccountId() === account.id
+                  ? 'Cuenta seleccionada'
+                  : 'Seleccionar cuenta' }}
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <div class="content-grid">
+      <section class="panel operation-panel" aria-labelledby="operation-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">OPERACIONES</p>
+            <h2 id="operation-heading">Mover dinero</h2>
+          </div>
+          <span class="panel-icon" aria-hidden="true">↗</span>
+        </div>
+
+        <form #operationForm="ngForm" (ngSubmit)="submitOperation()">
+          <label for="operation">Tipo de operación</label>
+          <select
+            id="operation"
+            name="operation"
+            required
+            [ngModel]="operation()"
+            (ngModelChange)="setOperation($event)"
+          >
+            <option value="deposit">Depositar</option>
+            <option value="withdrawal">Retirar</option>
+            <option value="transfer">Transferir</option>
+          </select>
+
+          @if (selectedAccount(); as account) {
+            <div class="selected-account">
+              <span>Cuenta de origen</span>
+              <strong>{{ account.name }}</strong>
+            </div>
+          } @else {
+            <p class="field-hint">No hay una cuenta seleccionada.</p>
+          }
+
+          @if (operation() === 'transfer') {
+            <label for="destination">Cuenta destino</label>
+            <select
+              id="destination"
+              name="destinationAccountId"
+              required
+              [ngModel]="destinationAccountId()"
+              (ngModelChange)="destinationAccountId.set($event)"
+            >
+              <option value="" disabled>Selecciona una cuenta</option>
+              @for (account of accounts(); track account.id) {
+                @if (account.id !== selectedAccountId()) {
+                  <option [value]="account.id">{{ account.name }}</option>
+                }
+              }
+            </select>
+          }
+
+          <label for="amount">Importe</label>
+          <div class="amount-input">
+            <input
+              id="amount"
+              name="amount"
+              type="number"
+              min="0.01"
+              step="0.01"
+              inputmode="decimal"
+              placeholder="0.00"
+              required
+              [ngModel]="amount()"
+              (ngModelChange)="amount.set($event)"
+            />
+          </div>
+          <p class="field-hint">Usa hasta dos decimales.</p>
+
+          <button
+            class="submit-button"
+            type="submit"
+            [disabled]="operationForm.invalid || isSubmitting() ||
+              isLoading() || !selectedAccountId()"
+          >
+            @if (isSubmitting()) {
+              Procesando…
+            } @else {
+              Confirmar operación
+            }
+          </button>
+        </form>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="history-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">ACTIVIDAD</p>
+            <h2 id="history-heading">Últimos movimientos</h2>
+          </div>
+          @if (selectedAccount()) {
+            <span class="history-account">{{ selectedAccount()?.name }}</span>
+          }
+        </div>
+
+        @if (isHistoryLoading()) {
+          <p class="empty-state" role="status">Cargando movimientos…</p>
+        } @else if (transactions().length === 0) {
+          <p class="empty-state">Aún no hay movimientos en esta cuenta.</p>
+        } @else {
+          <ul class="transaction-list">
+            @for (transaction of transactions(); track transaction.id) {
+              <li class="transaction-row">
+                <div class="transaction-main">
+                  <span
+                    class="transaction-icon"
+                    [class.incoming]="isIncoming(transaction)"
+                    aria-hidden="true"
+                  >
+                    {{ isIncoming(transaction) ? '↓' : '↑' }}
+                  </span>
+                  <div>
+                    <strong>{{ transactionLabel(transaction) }}</strong>
+                    <time [attr.datetime]="transaction.createdAtUtc">
+                      {{ formatDate(transaction.createdAtUtc) }}
+                    </time>
+                  </div>
+                </div>
+                <span
+                  class="transaction-amount"
+                  [class.incoming]="isIncoming(transaction)"
+                  [class.outgoing]="!isIncoming(transaction)"
+                >
+                  {{ isIncoming(transaction) ? '+' : '−' }}
+                  {{ formatAmount(transaction.amount) }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <footer class="page-footer">
+      Los saldos y movimientos se actualizan desde el servidor después de cada
+      operación.
+    </footer>
+  </main>
+</div>

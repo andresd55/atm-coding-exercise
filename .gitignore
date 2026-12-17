@@ -1,0 +1,47 @@
+# .NET build artifacts
+**/bin/
+**/obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# .NET test results
+**/TestResults/
+*.trx
+
+# Node.js dependencies
+**/node_modules/
+
+# Angular build artifacts and cache
+**/dist/
+**/.angular/cache/
+
+# Coverage reports
+**/coverage/
+
+# SQLite databases and temporary files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
