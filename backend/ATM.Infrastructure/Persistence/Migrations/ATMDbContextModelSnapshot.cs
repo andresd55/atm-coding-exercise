@@ -82,7 +82,7 @@ namespace ATM.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Transactions", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Transactions_ValidData", "(\"Amount\" > 0)\r\nAND\r\n(\r\n    (\"Type\" = 1\r\n        AND \"SourceAccountId\" IS NULL\r\n        AND \"DestinationAccountId\" IS NOT NULL)\r\n    OR\r\n    (\"Type\" = 2\r\n        AND \"SourceAccountId\" IS NOT NULL\r\n        AND \"DestinationAccountId\" IS NULL)\r\n    OR\r\n    (\"Type\" = 3\r\n        AND \"SourceAccountId\" IS NOT NULL\r\n        AND \"DestinationAccountId\" IS NOT NULL\r\n        AND \"SourceAccountId\" <> \"DestinationAccountId\")\r\n)");
+                            t.HasCheckConstraint("CK_Transactions_ValidData", "(\"Amount\" > 0)\nAND\n(\n    (\"Type\" = 1\n        AND \"SourceAccountId\" IS NULL\n        AND \"DestinationAccountId\" IS NOT NULL)\n    OR\n    (\"Type\" = 2\n        AND \"SourceAccountId\" IS NOT NULL\n        AND \"DestinationAccountId\" IS NULL)\n    OR\n    (\"Type\" = 3\n        AND \"SourceAccountId\" IS NOT NULL\n        AND \"DestinationAccountId\" IS NOT NULL\n        AND \"SourceAccountId\" <> \"DestinationAccountId\")\n)");
                         });
                 });
 
