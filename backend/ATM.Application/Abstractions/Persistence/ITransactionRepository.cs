@@ -6,9 +6,8 @@ public interface ITransactionRepository
 {
     void Add(Transaction transaction);
 
-    Task<IReadOnlyList<Transaction>> GetByAccountIdAsync(
+    Task<IReadOnlyList<Transaction>> GetLatestByAccountIdAsync(
         Guid accountId,
-        int pageNumber,
-        int pageSize,
+        int limit,
         CancellationToken cancellationToken = default);
 }

@@ -29,5 +29,11 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .HasColumnType("INTEGER")
             .IsRequired()
             .IsConcurrencyToken();
+
+        // The exercise has exactly two predefined accounts; seeding through the
+        // migration keeps it repeatable and never resets existing balances.
+        builder.HasData(
+            new { Id = SeedData.CheckingAccountId, Name = "Checking", Balance = 0m },
+            new { Id = SeedData.SavingsAccountId, Name = "Savings", Balance = 0m });
     }
 }

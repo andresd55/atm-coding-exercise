@@ -1,0 +1,65 @@
+<section class="panel" aria-labelledby="operation-heading">
+  <div class="section-heading">
+    <h2 id="operation-heading">Move money</h2>
+    @if (selectedAccount(); as account) {
+      <p class="section-hint">
+        From <strong>{{ account.name }}</strong>
+      </p>
+    }
+  </div>
+
+  <form (ngSubmit)="submit()">
+    <fieldset class="segmented">
+      <legend class="visually-hidden">Operation</legend>
+      @for (option of operations; track option.kind) {
+        <label>
+          <input
+            type="radio"
+            name="operation"
+            [value]="option.kind"
+            [checked]="kind() === option.kind"
+            (change)="kind.set(option.kind)"
+          />
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </fieldset>
+
+    @if (kind() === 'transfer') {
+      <label for="destination">To account</label>
+      <select
+        id="destination"
+        name="destinationAccountId"
+        [ngModel]="destinationId()"
+        (ngModelChange)="setDestination($event)"
+      >
+        @for (account of destinationOptions(); track account.id) {
+          <option [value]="account.id">{{ account.name }}</option>
+        }
+      </select>
+    }
+
+    <label for="amount">Amount</label>
+    <input
+      id="amount"
+      name="amount"
+      type="text"
+      inputmode="decimal"
+      placeholder="0.00"
+      autocomplete="off"
+      [class.invalid]="amountError() !== null"
+      [attr.aria-invalid]="amountError() !== null"
+      [ngModel]="amount()"
+      (ngModelChange)="amount.set($event)"
+    />
+    @if (amountError(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    } @else {
+      <p class="field-hint">Up to two decimal places, for example 25.50.</p>
+    }
+
+    <button class="submit-button" type="submit" [disabled]="!canSubmit()">
+      {{ submitLabel() }}
+    </button>
+  </form>
+</section>

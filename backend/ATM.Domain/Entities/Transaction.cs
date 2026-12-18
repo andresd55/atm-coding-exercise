@@ -1,6 +1,4 @@
 using ATM.Domain.Enums;
-using ATM.Domain.Exceptions;
-using ATM.Domain.Rules;
 
 namespace ATM.Domain.Entities;
 
@@ -22,77 +20,44 @@ public sealed class Transaction
     {
     }
 
-    public Transaction(
-        Guid id,
+    // Only Account creates transactions, after it has validated the operation.
+    internal static Transaction CreateDeposit(
+        Guid destinationAccountId,
+        decimal amount,
+        DateTimeOffset createdAtUtc) =>
+        Create(TransactionType.Deposit, amount, null, destinationAccountId, createdAtUtc);
+
+    internal static Transaction CreateWithdrawal(
+        Guid sourceAccountId,
+        decimal amount,
+        DateTimeOffset createdAtUtc) =>
+        Create(TransactionType.Withdrawal, amount, sourceAccountId, null, createdAtUtc);
+
+    internal static Transaction CreateTransfer(
+        Guid sourceAccountId,
+        Guid destinationAccountId,
+        decimal amount,
+        DateTimeOffset createdAtUtc) =>
+        Create(
+            TransactionType.Transfer,
+            amount,
+            sourceAccountId,
+            destinationAccountId,
+            createdAtUtc);
+
+    private static Transaction Create(
         TransactionType type,
         decimal amount,
         Guid? sourceAccountId,
-        Guid? destinationAccountId)
-    {
-        if (id == Guid.Empty)
+        Guid? destinationAccountId,
+        DateTimeOffset createdAtUtc) =>
+        new()
         {
-            throw new DomainException("Transaction ID cannot be empty.");
-        }
-
-        MoneyRules.ValidatePositiveAmount(amount);
-
-        ValidateAccountReferences(
-            type,
-            sourceAccountId,
-            destinationAccountId);
-
-        Id = id;
-        Type = type;
-        Amount = amount;
-        SourceAccountId = sourceAccountId;
-        DestinationAccountId = destinationAccountId;
-        CreatedAtUtc = DateTimeOffset.UtcNow;
-    }
-
-    private static void ValidateAccountReferences(
-        TransactionType type,
-        Guid? sourceAccountId,
-        Guid? destinationAccountId)
-    {
-        switch (type)
-        {
-            case TransactionType.Deposit:
-                if (sourceAccountId is not null ||
-                    destinationAccountId is null ||
-                    destinationAccountId == Guid.Empty)
-                {
-                    throw new DomainException(
-                        "A deposit must have a destination account only.");
-                }
-
-                break;
-
-            case TransactionType.Withdrawal:
-                if (sourceAccountId is null ||
-                    sourceAccountId == Guid.Empty ||
-                    destinationAccountId is not null)
-                {
-                    throw new DomainException(
-                        "A withdrawal must have a source account only.");
-                }
-
-                break;
-
-            case TransactionType.Transfer:
-                if (sourceAccountId is null ||
-                    sourceAccountId == Guid.Empty ||
-                    destinationAccountId is null ||
-                    destinationAccountId == Guid.Empty ||
-                    sourceAccountId == destinationAccountId)
-                {
-                    throw new DomainException(
-                        "A transfer must have two different valid accounts.");
-                }
-
-                break;
-
-            default:
-                throw new DomainException("Invalid transaction type.");
-        }
-    }
+            Id = Guid.CreateVersion7(createdAtUtc),
+            Type = type,
+            Amount = amount,
+            SourceAccountId = sourceAccountId,
+            DestinationAccountId = destinationAccountId,
+            CreatedAtUtc = createdAtUtc
+        };
 }

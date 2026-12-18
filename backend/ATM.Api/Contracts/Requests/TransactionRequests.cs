@@ -1,14 +1,18 @@
 namespace ATM.Api.Contracts.Requests;
 
-public sealed record DepositRequest(
-    Guid AccountId,
-    decimal Amount);
+// `required` makes a missing field a 400 instead of silently defaulting it.
+public sealed record AccountAmountRequest
+{
+    public required Guid AccountId { get; init; }
 
-public sealed record WithdrawRequest(
-    Guid AccountId,
-    decimal Amount);
+    public required decimal Amount { get; init; }
+}
 
-public sealed record TransferRequest(
-    Guid SourceAccountId,
-    Guid DestinationAccountId,
-    decimal Amount);
+public sealed record TransferRequest
+{
+    public required Guid SourceAccountId { get; init; }
+
+    public required Guid DestinationAccountId { get; init; }
+
+    public required decimal Amount { get; init; }
+}

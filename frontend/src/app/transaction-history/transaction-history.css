@@ -1,0 +1,71 @@
+:host {
+  display: block;
+}
+
+.transaction-list {
+  max-height: 30rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.transaction-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.transaction-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.transaction-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-weight: 700;
+}
+
+.transaction-icon.incoming {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.transaction-details {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.transaction-details strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.transaction-details time {
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+
+.transaction-amount {
+  flex: 0 0 auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.transaction-amount.incoming {
+  color: var(--accent-strong);
+}
+
+.transaction-amount.outgoing {
+  color: var(--danger);
+}

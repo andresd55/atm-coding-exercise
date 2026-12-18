@@ -1,6 +1,5 @@
 using ATM.Application.Abstractions.Persistence;
 using ATM.Domain.Entities;
-using ATM.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace ATM.Infrastructure.Persistence.Repositories;

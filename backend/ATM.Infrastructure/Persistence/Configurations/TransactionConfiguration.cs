@@ -64,19 +64,19 @@ public sealed class TransactionConfiguration
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(transaction => new
-            {
-                transaction.SourceAccountId,
-                transaction.CreatedAtUtc,
-                transaction.Id
-            })
+        {
+            transaction.SourceAccountId,
+            transaction.CreatedAtUtc,
+            transaction.Id
+        })
             .IsDescending(false, true, true);
 
         builder.HasIndex(transaction => new
-            {
-                transaction.DestinationAccountId,
-                transaction.CreatedAtUtc,
-                transaction.Id
-            })
+        {
+            transaction.DestinationAccountId,
+            transaction.CreatedAtUtc,
+            transaction.Id
+        })
             .IsDescending(false, true, true);
     }
 }

@@ -1,0 +1,35 @@
+<section class="panel" aria-labelledby="history-heading">
+  <div class="section-heading">
+    <h2 id="history-heading">Recent transactions</h2>
+    @if (selectedAccount(); as account) {
+      <p class="section-hint">{{ account.name }}</p>
+    }
+  </div>
+
+  @if (loading() && rows().length === 0) {
+    <p class="empty-state" role="status">Loading transactions…</p>
+  } @else if (rows().length === 0) {
+    <p class="empty-state">No transactions in this account yet.</p>
+  } @else {
+    <ul class="transaction-list" tabindex="0" aria-labelledby="history-heading">
+      @for (row of rows(); track row.id) {
+        <li class="transaction-row">
+          <span class="transaction-icon" [class.incoming]="row.incoming" aria-hidden="true">
+            {{ row.incoming ? '↓' : '↑' }}
+          </span>
+          <div class="transaction-details">
+            <strong>{{ row.label }}</strong>
+            <time [attr.datetime]="row.createdAtUtc">{{ formatDate(row.createdAtUtc) }}</time>
+          </div>
+          <span
+            class="transaction-amount"
+            [class.incoming]="row.incoming"
+            [class.outgoing]="!row.incoming"
+          >
+            {{ row.incoming ? '+' : '−' }}{{ formatAmount(row.amount) }}
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</section>

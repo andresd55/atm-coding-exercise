@@ -21,9 +21,7 @@ public sealed class AccountsController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(
-        typeof(IReadOnlyList<AccountDto>),
-        StatusCodes.Status200OK)]
+    [ProducesResponseType<IReadOnlyList<AccountDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<AccountDto>>> GetAll(
         CancellationToken cancellationToken)
     {
@@ -33,8 +31,8 @@ public sealed class AccountsController : ControllerBase
     }
 
     [HttpGet("{accountId:guid}")]
-    [ProducesResponseType(typeof(AccountDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AccountDto>> GetById(
         Guid accountId,
         CancellationToken cancellationToken)
@@ -47,21 +45,14 @@ public sealed class AccountsController : ControllerBase
     }
 
     [HttpGet("{accountId:guid}/transactions")]
-    [ProducesResponseType(
-        typeof(IReadOnlyList<TransactionDto>),
-        StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<IReadOnlyList<TransactionDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<TransactionDto>>> GetTransactions(
         Guid accountId,
-        [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 20,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         var transactions = await _transactionService.GetHistoryAsync(
             accountId,
-            pageNumber,
-            pageSize,
             cancellationToken);
 
         return Ok(transactions);

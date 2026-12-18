@@ -7,6 +7,9 @@ namespace ATM.Api.Controllers;
 
 [ApiController]
 [Route("api/transactions")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 public sealed class TransactionsController : ControllerBase
 {
     private readonly TransactionService _transactionService;
@@ -17,12 +20,9 @@ public sealed class TransactionsController : ControllerBase
     }
 
     [HttpPost("deposit")]
-    [ProducesResponseType(typeof(TransactionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<TransactionDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<TransactionDto>> Deposit(
-        [FromBody] DepositRequest request,
+        [FromBody] AccountAmountRequest request,
         CancellationToken cancellationToken)
     {
         var transaction = await _transactionService.DepositAsync(
@@ -34,12 +34,9 @@ public sealed class TransactionsController : ControllerBase
     }
 
     [HttpPost("withdraw")]
-    [ProducesResponseType(typeof(TransactionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<TransactionDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<TransactionDto>> Withdraw(
-        [FromBody] WithdrawRequest request,
+        [FromBody] AccountAmountRequest request,
         CancellationToken cancellationToken)
     {
         var transaction = await _transactionService.WithdrawAsync(
@@ -51,10 +48,7 @@ public sealed class TransactionsController : ControllerBase
     }
 
     [HttpPost("transfer")]
-    [ProducesResponseType(typeof(TransactionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<TransactionDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<TransactionDto>> Transfer(
         [FromBody] TransferRequest request,
         CancellationToken cancellationToken)

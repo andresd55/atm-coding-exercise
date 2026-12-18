@@ -1,10 +1,9 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { AtmDashboard } from './dashboard/dashboard';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [AtmDashboard],
   selector: 'app-root',
-  styleUrl: './app.css',
-  templateUrl: './app.html',
+  template: '<app-atm-dashboard />',
 })
 export class App {}

@@ -1,7 +1,9 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
+
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
 namespace ATM.Infrastructure.Persistence.Migrations
 {
@@ -16,6 +18,7 @@ namespace ATM.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
                     Balance = table.Column<long>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
@@ -51,6 +54,15 @@ namespace ATM.Infrastructure.Persistence.Migrations
                         principalTable: "Accounts",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.InsertData(
+                table: "Accounts",
+                columns: new[] { "Id", "Balance", "Name" },
+                values: new object[,]
+                {
+                    { new Guid("11111111-1111-1111-1111-111111111111"), 0L, "Checking" },
+                    { new Guid("22222222-2222-2222-2222-222222222222"), 0L, "Savings" }
                 });
 
             migrationBuilder.CreateIndex(

@@ -15,15 +15,12 @@ public sealed class TransactionRepository : ITransactionRepository
 
     public void Add(Transaction transaction)
     {
-        ArgumentNullException.ThrowIfNull(transaction);
-
         _dbContext.Transactions.Add(transaction);
     }
 
-    public async Task<IReadOnlyList<Transaction>> GetByAccountIdAsync(
+    public async Task<IReadOnlyList<Transaction>> GetLatestByAccountIdAsync(
         Guid accountId,
-        int pageNumber,
-        int pageSize,
+        int limit,
         CancellationToken cancellationToken = default)
     {
         return await _dbContext.Transactions
@@ -33,8 +30,7 @@ public sealed class TransactionRepository : ITransactionRepository
                 transaction.DestinationAccountId == accountId)
             .OrderByDescending(transaction => transaction.CreatedAtUtc)
             .ThenByDescending(transaction => transaction.Id)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
+            .Take(limit)
             .ToListAsync(cancellationToken);
     }
 }

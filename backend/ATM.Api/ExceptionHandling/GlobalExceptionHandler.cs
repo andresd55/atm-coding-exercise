@@ -7,6 +7,8 @@ namespace ATM.Api.ExceptionHandling;
 
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
+    private const int ClientClosedRequest = 499;
+
     private readonly IProblemDetailsService _problemDetailsService;
     private readonly ILogger<GlobalExceptionHandler> _logger;
 
@@ -23,6 +25,15 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
+        if (exception is OperationCanceledException &&
+            httpContext.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogDebug("The client cancelled the request.");
+            httpContext.Response.StatusCode = ClientClosedRequest;
+
+            return true;
+        }
+
         var (statusCode, title) = exception switch
         {
             AccountNotFoundException =>
@@ -34,14 +45,17 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             DomainException =>
                 (StatusCodes.Status400BadRequest, "Invalid operation"),
 
-            ArgumentException =>
-                (StatusCodes.Status400BadRequest, "Invalid request"),
+            // Client errors raised by the server itself, such as an oversized body.
+            BadHttpRequestException badRequest =>
+                (badRequest.StatusCode, "Invalid request"),
 
             _ =>
                 (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
         };
 
-        if (statusCode == StatusCodes.Status500InternalServerError)
+        var isUnexpected = statusCode == StatusCodes.Status500InternalServerError;
+
+        if (isUnexpected)
         {
             _logger.LogError(
                 exception,
@@ -57,18 +71,18 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         httpContext.Response.StatusCode = statusCode;
 
+        // Internal exception details are never exposed to clients.
         var problemDetails = new ProblemDetails
         {
             Status = statusCode,
             Title = title,
-            Detail = statusCode == StatusCodes.Status500InternalServerError
+            Detail = isUnexpected
                 ? "An unexpected error occurred."
                 : exception.Message,
             Instance = httpContext.Request.Path
         };
 
-        problemDetails.Extensions["traceId"] =
-            httpContext.TraceIdentifier;
+        problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
 
         return await _problemDetailsService.TryWriteAsync(
             new ProblemDetailsContext

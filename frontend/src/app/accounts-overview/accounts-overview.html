@@ -1,0 +1,33 @@
+<section aria-labelledby="accounts-heading">
+  <div class="section-heading">
+    <h2 id="accounts-heading">Your accounts</h2>
+    <p class="section-hint">Select an account to operate on it and see its activity.</p>
+  </div>
+
+  @if (loading() && accounts().length === 0) {
+    <p class="empty-state" role="status">Loading accounts…</p>
+  } @else if (accounts().length === 0) {
+    <p class="empty-state">No accounts available.</p>
+  } @else {
+    <div class="account-grid">
+      @for (account of accounts(); track account.id) {
+        <button
+          type="button"
+          class="account-card"
+          [class.selected]="selectedAccountId() === account.id"
+          [attr.aria-pressed]="selectedAccountId() === account.id"
+          (click)="accountSelected.emit(account.id)"
+        >
+          <span class="account-top">
+            <span class="account-name">{{ account.name }}</span>
+            @if (selectedAccountId() === account.id) {
+              <span class="badge">Selected</span>
+            }
+          </span>
+          <span class="account-balance">{{ formatAmount(account.balance) }}</span>
+          <span class="account-caption">Available balance</span>
+        </button>
+      }
+    </div>
+  }
+</section>

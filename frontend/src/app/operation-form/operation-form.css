@@ -1,0 +1,126 @@
+:host {
+  display: block;
+}
+
+form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+label {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--background);
+}
+
+.segmented label {
+  position: relative;
+  margin: 0;
+}
+
+/* The native radio stays in the accessibility tree and keyboard order. */
+.segmented input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented span {
+  display: block;
+  padding: 0.55rem 0.5rem;
+  border-radius: 0.55rem;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.segmented input:hover:not(:checked) + span {
+  color: var(--ink);
+}
+
+.segmented input:checked + span {
+  color: var(--accent-strong);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(16 42 67 / 15%);
+}
+
+.segmented input:focus-visible + span {
+  outline: 3px solid rgb(36 122 111 / 35%);
+  outline-offset: 2px;
+}
+
+select,
+input[type='text'] {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #ccd7de;
+  border-radius: 0.7rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+input[type='text'] {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+input.invalid {
+  border-color: var(--danger);
+}
+
+.field-hint,
+.field-error {
+  font-size: 0.8rem;
+}
+
+.field-hint {
+  color: var(--faint);
+}
+
+.field-error {
+  color: var(--danger);
+}
+
+.submit-button {
+  min-height: 3rem;
+  margin-top: 0.9rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 0.7rem;
+  color: #fff;
+  background: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+  transition: background 0.15s;
+}
+
+.submit-button:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.submit-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

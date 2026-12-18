@@ -1,230 +1,122 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit, inject, computed, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { AccountsOverview } from '../accounts-overview/accounts-overview';
+import { AccountDto, Operation, TransactionDto } from '../models/atm.models';
+import { OperationForm } from '../operation-form/operation-form';
 import { AtmApiService } from '../services/atm-api.service';
-import {
-  AccountDto,
-  TransactionDto,
-  TransactionType,
-} from '../models/atm.models';
-
-type OperationKind = 'deposit' | 'withdrawal' | 'transfer';
+import { TransactionHistory } from '../transaction-history/transaction-history';
+import { getErrorMessage } from '../utils/api-error';
 
 @Component({
   selector: 'app-atm-dashboard',
-  imports: [FormsModule],
+  imports: [AccountsOverview, OperationForm, TransactionHistory],
   styleUrl: './dashboard.css',
   templateUrl: './dashboard.html',
 })
 export class AtmDashboard implements OnInit {
   private readonly api = inject(AtmApiService);
+  private readonly operationForm = viewChild(OperationForm);
 
-  protected readonly transactionType = TransactionType;
   protected readonly accounts = signal<AccountDto[]>([]);
   protected readonly transactions = signal<TransactionDto[]>([]);
   protected readonly selectedAccountId = signal('');
-  protected readonly destinationAccountId = signal('');
-  protected readonly operation = signal<OperationKind>('deposit');
-  protected readonly amount = signal<number | null>(null);
   protected readonly isLoading = signal(false);
   protected readonly isHistoryLoading = signal(false);
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
 
-  private readonly amountFormatter = new Intl.NumberFormat('es-CO', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-
-  private readonly dateFormatter = new Intl.DateTimeFormat('es-CO', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  protected readonly selectedAccount = computed(() =>
+    this.accounts().find((account) => account.id === this.selectedAccountId()),
+  );
 
   ngOnInit(): void {
     void this.loadDashboard();
   }
 
-  protected selectedAccount(): AccountDto | undefined {
-    return this.accounts().find(
-      (account) => account.id === this.selectedAccountId(),
-    );
-  }
-
   protected selectAccount(accountId: string): void {
+    if (accountId === this.selectedAccountId()) {
+      return;
+    }
+
     this.selectedAccountId.set(accountId);
     this.successMessage.set(null);
     this.errorMessage.set(null);
-
-    if (this.destinationAccountId() === accountId) {
-      const otherAccount = this.accounts().find(
-        (account) => account.id !== accountId,
-      );
-
-      this.destinationAccountId.set(otherAccount?.id ?? '');
-    }
+    // Do not show the previous account's transactions while the new ones load.
+    this.transactions.set([]);
 
     void this.loadHistory(accountId);
   }
 
-  protected setOperation(value: string): void {
-    if (
-      value === 'deposit' ||
-      value === 'withdrawal' ||
-      value === 'transfer'
-    ) {
-      this.operation.set(value);
-      this.errorMessage.set(null);
-      this.successMessage.set(null);
-    }
-  }
-
-  protected async submitOperation(): Promise<void> {
-    const sourceAccountId = this.selectedAccountId();
-    const amount = this.amount();
-
-    if (!sourceAccountId || amount === null) {
-      this.errorMessage.set('Selecciona una cuenta e ingresa un importe.');
-      return;
-    }
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      this.errorMessage.set('El importe debe ser mayor que cero.');
-      return;
-    }
-
-    const destinationAccountId = this.destinationAccountId();
-
-    if (
-      this.operation() === 'transfer' &&
-      (!destinationAccountId || destinationAccountId === sourceAccountId)
-    ) {
-      this.errorMessage.set('Selecciona una cuenta destino diferente.');
-      return;
-    }
-
+  protected async submitOperation(operation: Operation): Promise<void> {
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
     this.successMessage.set(null);
 
     try {
-      switch (this.operation()) {
-        case 'deposit':
-          await firstValueFrom(
-            this.api.deposit({ accountId: sourceAccountId, amount }),
-          );
-          this.successMessage.set('Depósito completado.');
-          break;
+      await this.execute(this.selectedAccountId(), operation);
 
-        case 'withdrawal':
-          await firstValueFrom(
-            this.api.withdraw({ accountId: sourceAccountId, amount }),
-          );
-          this.successMessage.set('Retiro completado.');
-          break;
-
-        case 'transfer':
-          await firstValueFrom(
-            this.api.transfer({
-              sourceAccountId,
-              destinationAccountId,
-              amount,
-            }),
-          );
-          this.successMessage.set('Transferencia completada.');
-          break;
-      }
-
-      this.amount.set(null);
-      await this.loadDashboard();
+      this.successMessage.set(this.successText(operation));
+      this.operationForm()?.reset();
     } catch (error: unknown) {
-      this.errorMessage.set(this.getErrorMessage(error));
+      this.errorMessage.set(getErrorMessage(error));
     } finally {
+      // Re-sync with the server after every attempt: a failure can mean the data changed.
+      await this.loadDashboard();
       this.isSubmitting.set(false);
     }
   }
 
-  protected transactionLabel(transaction: TransactionDto): string {
-    switch (transaction.type) {
-      case TransactionType.Deposit:
-        return 'Depósito';
+  private async execute(accountId: string, operation: Operation): Promise<void> {
+    switch (operation.kind) {
+      case 'deposit':
+        await firstValueFrom(this.api.deposit({ accountId, amount: operation.amount }));
+        break;
 
-      case TransactionType.Withdrawal:
-        return 'Retiro';
+      case 'withdrawal':
+        await firstValueFrom(this.api.withdraw({ accountId, amount: operation.amount }));
+        break;
 
-      case TransactionType.Transfer: {
-        const outgoing =
-          transaction.sourceAccountId === this.selectedAccountId();
-        const counterpartyId = outgoing
-          ? transaction.destinationAccountId
-          : transaction.sourceAccountId;
-        const counterpartyName =
-          this.accounts().find((account) => account.id === counterpartyId)
-            ?.name ?? 'otra cuenta';
-
-        return outgoing
-          ? `Transferencia a ${counterpartyName}`
-          : `Transferencia de ${counterpartyName}`;
-      }
-
-      default:
-        return 'Movimiento';
+      case 'transfer':
+        await firstValueFrom(
+          this.api.transfer({
+            sourceAccountId: accountId,
+            destinationAccountId: operation.destinationAccountId,
+            amount: operation.amount,
+          }),
+        );
+        break;
     }
   }
 
-  protected isIncoming(transaction: TransactionDto): boolean {
-    return (
-      transaction.destinationAccountId === this.selectedAccountId()
-    );
-  }
+  private successText(operation: Operation): string {
+    switch (operation.kind) {
+      case 'deposit':
+        return 'Deposit completed.';
 
-  protected formatAmount(amount: number): string {
-    return this.amountFormatter.format(amount);
-  }
+      case 'withdrawal':
+        return 'Withdrawal completed.';
 
-  protected formatDate(value: string): string {
-    return this.dateFormatter.format(new Date(value));
+      case 'transfer':
+        return 'Transfer completed.';
+    }
   }
 
   private async loadDashboard(): Promise<void> {
     this.isLoading.set(true);
-    this.errorMessage.set(null);
 
     try {
       const accounts = await firstValueFrom(this.api.getAccounts());
       this.accounts.set(accounts);
 
-      const currentAccountId = this.selectedAccountId();
       const selectedAccount =
-        accounts.find((account) => account.id === currentAccountId) ??
-        accounts[0];
+        accounts.find((account) => account.id === this.selectedAccountId()) ?? accounts[0];
 
       this.selectedAccountId.set(selectedAccount?.id ?? '');
 
-      const currentDestinationId = this.destinationAccountId();
-      const destinationIsValid = accounts.some(
-        (account) =>
-          account.id === currentDestinationId &&
-          account.id !== selectedAccount?.id,
-      );
-
-      if (!destinationIsValid) {
-        const otherAccount = accounts.find(
-          (account) => account.id !== selectedAccount?.id,
-        );
-
-        this.destinationAccountId.set(otherAccount?.id ?? '');
-      }
-
-      if (selectedAccount) {
-        await this.loadHistory(selectedAccount.id);
-      } else {
-        this.transactions.set([]);
-      }
+      await this.loadHistory(selectedAccount?.id ?? '');
     } catch (error: unknown) {
-      this.errorMessage.set(this.getErrorMessage(error));
+      this.errorMessage.set(getErrorMessage(error));
     } finally {
       this.isLoading.set(false);
     }
@@ -239,43 +131,18 @@ export class AtmDashboard implements OnInit {
     this.isHistoryLoading.set(true);
 
     try {
-      const transactions = await firstValueFrom(
-        this.api.getTransactions(accountId),
-      );
+      const transactions = await firstValueFrom(this.api.getTransactions(accountId));
 
+      // Ignore stale responses if another account was selected meanwhile.
       if (accountId === this.selectedAccountId()) {
         this.transactions.set(transactions);
       }
     } catch (error: unknown) {
       if (accountId === this.selectedAccountId()) {
-        this.errorMessage.set(this.getErrorMessage(error));
+        this.errorMessage.set(getErrorMessage(error));
       }
     } finally {
       this.isHistoryLoading.set(false);
     }
-  }
-
-  private getErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      const problem = error.error as
-        | { detail?: unknown; title?: unknown }
-        | null;
-
-      if (problem && typeof problem.detail === 'string') {
-        return problem.detail;
-      }
-
-      if (problem && typeof problem.title === 'string') {
-        return problem.title;
-      }
-
-      if (error.status === 0) {
-        return 'No se pudo conectar con la API. Comprueba que el backend esté iniciado.';
-      }
-
-      return `La solicitud falló (HTTP ${error.status}).`;
-    }
-
-    return 'Ocurrió un error inesperado.';
   }
 }

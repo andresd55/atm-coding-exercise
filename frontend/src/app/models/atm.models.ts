@@ -4,11 +4,7 @@ export interface AccountDto {
   balance: number;
 }
 
-export enum TransactionType {
-  Deposit = 1,
-  Withdrawal = 2,
-  Transfer = 3,
-}
+export type TransactionType = 'Deposit' | 'Withdrawal' | 'Transfer';
 
 export interface TransactionDto {
   id: string;
@@ -19,12 +15,7 @@ export interface TransactionDto {
   createdAtUtc: string;
 }
 
-export interface DepositRequest {
-  accountId: string;
-  amount: number;
-}
-
-export interface WithdrawRequest {
+export interface AccountAmountRequest {
   accountId: string;
   amount: number;
 }
@@ -34,3 +25,8 @@ export interface TransferRequest {
   destinationAccountId: string;
   amount: number;
 }
+
+export type Operation =
+  | { kind: 'deposit'; amount: number }
+  | { kind: 'withdrawal'; amount: number }
+  | { kind: 'transfer'; destinationAccountId: string; amount: number };

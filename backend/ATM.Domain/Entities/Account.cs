@@ -34,7 +34,7 @@ public sealed class Account
         Balance = initialBalance;
     }
 
-    public void Deposit(decimal amount)
+    public Transaction Deposit(decimal amount, DateTimeOffset occurredAtUtc)
     {
         MoneyRules.ValidatePositiveAmount(amount);
 
@@ -42,21 +42,24 @@ public sealed class Account
         MoneyRules.ValidateResultingBalance(resultingBalance);
 
         Balance = resultingBalance;
+
+        return Transaction.CreateDeposit(Id, amount, occurredAtUtc);
     }
 
-    public void Withdraw(decimal amount)
+    public Transaction Withdraw(decimal amount, DateTimeOffset occurredAtUtc)
     {
         MoneyRules.ValidatePositiveAmount(amount);
-
-        if (amount > Balance)
-        {
-            throw new DomainException("Insufficient funds.");
-        }
+        EnsureSufficientFunds(amount);
 
         Balance -= amount;
+
+        return Transaction.CreateWithdrawal(Id, amount, occurredAtUtc);
     }
 
-    public void TransferTo(Account destination, decimal amount)
+    public Transaction TransferTo(
+        Account destination,
+        decimal amount,
+        DateTimeOffset occurredAtUtc)
     {
         ArgumentNullException.ThrowIfNull(destination);
 
@@ -67,16 +70,22 @@ public sealed class Account
         }
 
         MoneyRules.ValidatePositiveAmount(amount);
-
-        if (amount > Balance)
-        {
-            throw new DomainException("Insufficient funds.");
-        }
+        EnsureSufficientFunds(amount);
 
         var resultingDestinationBalance = destination.Balance + amount;
         MoneyRules.ValidateResultingBalance(resultingDestinationBalance);
 
         Balance -= amount;
         destination.Balance = resultingDestinationBalance;
+
+        return Transaction.CreateTransfer(Id, destination.Id, amount, occurredAtUtc);
+    }
+
+    private void EnsureSufficientFunds(decimal amount)
+    {
+        if (amount > Balance)
+        {
+            throw new DomainException("Insufficient funds.");
+        }
     }
 }

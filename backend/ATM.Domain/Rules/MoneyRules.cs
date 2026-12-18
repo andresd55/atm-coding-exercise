@@ -1,3 +1,4 @@
+using System.Globalization;
 using ATM.Domain.Exceptions;
 
 namespace ATM.Domain.Rules;
@@ -10,8 +11,7 @@ internal static class MoneyRules
     {
         if (amount <= 0)
         {
-            throw new DomainException(
-                "Amount must be greater than zero.");
+            throw new DomainException("Amount must be greater than zero.");
         }
 
         ValidatePrecision(amount);
@@ -22,8 +22,7 @@ internal static class MoneyRules
     {
         if (amount < 0)
         {
-            throw new DomainException(
-                "Amount cannot be negative.");
+            throw new DomainException("Amount cannot be negative.");
         }
 
         ValidatePrecision(amount);
@@ -32,7 +31,11 @@ internal static class MoneyRules
 
     public static void ValidateResultingBalance(decimal balance)
     {
-        ValidateNonNegativeAmount(balance);
+        if (balance > MaxAmount)
+        {
+            throw new DomainException(
+                $"The resulting balance cannot exceed {FormatMaxAmount()}.");
+        }
     }
 
     private static void ValidatePrecision(decimal amount)
@@ -49,7 +52,10 @@ internal static class MoneyRules
         if (amount > MaxAmount)
         {
             throw new DomainException(
-                $"Amount cannot exceed {MaxAmount}.");
+                $"Amount cannot exceed {FormatMaxAmount()}.");
         }
     }
+
+    private static string FormatMaxAmount() =>
+        MaxAmount.ToString(CultureInfo.InvariantCulture);
 }
